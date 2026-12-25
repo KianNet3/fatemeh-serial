@@ -66,6 +66,7 @@ async function loadAdminExtras(){
  list("ordersList",orders.data||[],x=>'<div class="video"><b>'+esc(x.customer_name)+'</b> · '+esc(x.service_type)+'<p>'+esc(x.contact)+' — '+esc(x.details)+'</p><select class="orderstatus" data-id="'+x.id+'"><option value="new">جدید</option><option value="contacted">تماس گرفته شد</option><option value="in_progress">در حال انجام</option><option value="completed">تکمیل</option><option value="cancelled">لغو</option></select><input class="ordernote" data-id="'+x.id+'" placeholder="یادداشت مدیر" value="'+esc(x.admin_note||"")+'"><button class="btn ordersave" data-id="'+x.id+'">ذخیره</button></div>');
  list("activityList",activity.data||[],x=>'<div class="video">'+esc(x.action)+' · '+esc(x.entity_type||"")+' · '+new Date(x.created_at).toLocaleString("fa-IR")+'</div>');
  if(presence.error){$("sOnline")?.replaceChildren(document.createTextNode("—"))}else if($("sOnline"))$("sOnline").textContent=fmt(presence.count);
+ document.querySelectorAll(".reqstatus,.orderstatus").forEach(x=>{const row=(x.classList.contains("reqstatus")?reqs.data:orders.data)||[];const item=row.find(z=>z.id===x.dataset.id);if(item)x.value=item.status;});
  const [songCount,commentCount,videoDl,songDl,dayVisits,weekVisits,monthVisits]=await Promise.all([
   db.from("songs").select("id",{count:"exact",head:true}),
   db.from("comments").select("id",{count:"exact",head:true}),
