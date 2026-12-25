@@ -8,8 +8,8 @@
 <div class="panel"><h2>⚙️ تنظیمات صفحه اصلی</h2><div class="field"><label>عنوان اصلی</label><input id="setHeroTitle"></div><div class="field"><label>توضیحات اصلی</label><textarea id="setHeroDesc"></textarea></div><div class="field"><label>متن معرفی</label><textarea id="setAbout"></textarea></div><button id="saveSiteSettings" class="btn">ذخیره تنظیمات سایت</button><p id="settingsMsg" class="muted"></p></div>
 <div class="panel"><h2>🔔 اعلان‌های سایت</h2><div class="field"><label>عنوان اعلان</label><input id="nTitle"></div><div class="field"><label>متن اعلان</label><textarea id="nBody"></textarea></div><div class="field"><label>لینک مقصد (اختیاری)</label><input id="nUrl"></div><button id="publishNotice" class="btn">انتشار اعلان</button><div id="noticesList"></div></div>
 <div class="panel"><h2>📨 پیام‌های تماس</h2><div id="messagesList" class="muted"></div></div>
-<div class="panel"><h2>💡 درخواست‌های محتوا</h2><div id="requestsList" class="muted"></div></div>
-<div class="panel"><h2>🧾 سفارش خدمات</h2><div id="ordersList" class="muted"></div></div>
+
+
 <div class="panel"><h2>⭐ علاقه‌مندی‌ها و فعالیت مدیر</h2><div id="activityList" class="muted"></div></div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (async()=>{
@@ -49,12 +49,10 @@ $("sPublish").onclick=()=>saveSong("published");$("sDraft").onclick=()=>saveSong
 
 
 async function loadAdminExtras(){
- const [cats,notices,msgs,reqs,orders,activity,presence]=await Promise.all([
+ const [cats,notices,msgs,activity,presence]=await Promise.all([
   db.from("content_categories").select("*").order("sort_order"),
   db.from("notifications").select("*").order("created_at",{ascending:false}),
   db.from("contact_messages").select("*").order("created_at",{ascending:false}),
-  db.from("content_requests").select("*").order("created_at",{ascending:false}),
-  db.from("service_orders").select("*").order("created_at",{ascending:false}),
   db.from("admin_activity").select("*").order("created_at",{ascending:false}).limit(20),
   db.from("visitor_presence").select("visitor_id",{count:"exact",head:true}).gte("last_seen_at",new Date(Date.now()-90000).toISOString())
  ]);
@@ -62,11 +60,8 @@ async function loadAdminExtras(){
  list("categoriesList",cats.data||[],x=>'<div class="video">'+esc(x.name)+' · '+esc(x.content_type)+' <button class="btn danger catdel" data-id="'+x.id+'">حذف</button></div>');
  list("noticesList",notices.data||[],x=>'<div class="video"><b>'+esc(x.title)+'</b><p class="muted">'+esc(x.body)+'</p><button class="btn danger noticedel" data-id="'+x.id+'">حذف اعلان</button></div>');
  list("messagesList",msgs.data||[],x=>'<div class="video"><b>'+esc(x.name)+'</b> · '+esc(x.email||"")+'<p>'+esc(x.subject)+' — '+esc(x.body)+'</p><select class="msgstatus" data-id="'+x.id+'"><option value="new" '+(x.status==="new"?"selected":"")+'>جدید</option><option value="read" '+(x.status==="read"?"selected":"")+'>خوانده‌شده</option><option value="replied" '+(x.status==="replied"?"selected":"")+'>پاسخ داده‌شده</option><option value="closed" '+(x.status==="closed"?"selected":"")+'>بسته</option></select><textarea class="msgreply" data-id="'+x.id+'" placeholder="پاسخ مدیر">'+esc(x.admin_reply||"")+'</textarea><button class="btn msgsave" data-id="'+x.id+'">ذخیره پاسخ و وضعیت</button></div>');
- list("requestsList",reqs.data||[],x=>'<div class="video"><b>'+esc(x.name)+'</b> · '+esc(x.request_type)+'<p>'+esc(x.description)+'</p><select class="reqstatus" data-id="'+x.id+'"><option>new</option><option>reviewing</option><option>accepted</option><option>rejected</option><option>done</option></select><textarea class="reqnote" data-id="'+x.id+'" placeholder="یادداشت مدیر">'+esc(x.admin_note||"")+'</textarea><button class="btn reqsave" data-id="'+x.id+'">ذخیره</button></div>');
- list("ordersList",orders.data||[],x=>'<div class="video"><b>'+esc(x.customer_name)+'</b> · '+esc(x.service_type)+'<p>'+esc(x.contact)+' — '+esc(x.details)+'</p><select class="orderstatus" data-id="'+x.id+'"><option value="new">جدید</option><option value="contacted">تماس گرفته شد</option><option value="in_progress">در حال انجام</option><option value="completed">تکمیل</option><option value="cancelled">لغو</option></select><input class="ordernote" data-id="'+x.id+'" placeholder="یادداشت مدیر" value="'+esc(x.admin_note||"")+'"><button class="btn ordersave" data-id="'+x.id+'">ذخیره</button></div>');
  list("activityList",activity.data||[],x=>'<div class="video">'+esc(x.action)+' · '+esc(x.entity_type||"")+' · '+new Date(x.created_at).toLocaleString("fa-IR")+'</div>');
  if(presence.error){$("sOnline")?.replaceChildren(document.createTextNode("—"))}else if($("sOnline"))$("sOnline").textContent=fmt(presence.count);
- document.querySelectorAll(".reqstatus,.orderstatus").forEach(x=>{const row=(x.classList.contains("reqstatus")?reqs.data:orders.data)||[];const item=row.find(z=>z.id===x.dataset.id);if(item)x.value=item.status;});
  const [songCount,commentCount,videoDl,songDl,dayVisits,weekVisits,monthVisits]=await Promise.all([
   db.from("songs").select("id",{count:"exact",head:true}),
   db.from("comments").select("id",{count:"exact",head:true}),
@@ -79,7 +74,7 @@ async function loadAdminExtras(){
  $("sSongs").textContent=fmt(songCount.count);$("sComments").textContent=fmt(commentCount.count);$("sDownloads").textContent=fmt((videoDl.count||0)+(songDl.count||0));
  $("dailyStats").innerHTML="امروز: "+fmt(dayVisits.count)+" بازدید<br>۷ روز اخیر: "+fmt(weekVisits.count)+" بازدید<br>۳۰ روز اخیر: "+fmt(monthVisits.count)+" بازدید";
 
- if(cats.error||notices.error||msgs.error||reqs.error||orders.error)console.warn("Admin extra load error",cats.error,notices.error,msgs.error,reqs.error,orders.error);
+ if(cats.error||notices.error||msgs.error)console.warn("Admin extra load error",cats.error,notices.error,msgs.error);
  const {data:settings}=await db.from("site_settings").select("*").in("key",["hero_title","hero_description","about_text"]);
  const sm=Object.fromEntries((settings||[]).map(x=>[x.key,x.value?.text||""]));
  $("setHeroTitle").value=sm.hero_title||"";$("setHeroDesc").value=sm.hero_description||"";$("setAbout").value=sm.about_text||"";
@@ -87,7 +82,7 @@ async function loadAdminExtras(){
 $("addCategory").onclick=async()=>{const name=$("catName").value.trim();if(!name)return;const {error}=await db.from("content_categories").insert({name,content_type:$("catType").value});if(error)alert(error.message);else{$("catName").value="";await loadAdminExtras()}};
 $("saveSiteSettings").onclick=async()=>{const vals=[["hero_title",$("setHeroTitle").value],["hero_description",$("setHeroDesc").value],["about_text",$("setAbout").value]];for(const [key,text] of vals){const {error}=await db.from("site_settings").upsert({key,value:{text},is_public:true});if(error){$("settingsMsg").textContent=error.message;return}}$("settingsMsg").textContent="تنظیمات ذخیره شد."};
 $("publishNotice").onclick=async()=>{const title=$("nTitle").value.trim();if(!title)return;const {error}=await db.from("notifications").insert({title,body:$("nBody").value,target_url:$("nUrl").value||null,status:"published"});if(error)alert(error.message);else{$("nTitle").value=$("nBody").value=$("nUrl").value="";await loadAdminExtras()}};
-document.addEventListener("click",async e=>{const t=e.target;if(t.classList.contains("catdel")&&confirm("دسته حذف شود؟")){const {error}=await db.from("content_categories").delete().eq("id",t.dataset.id);if(error)alert(error.message);await loadAdminExtras()}if(t.classList.contains("noticedel")&&confirm("اعلان حذف شود؟")){await db.from("notifications").delete().eq("id",t.dataset.id);await loadAdminExtras()}if(t.classList.contains("msgsave")){const id=t.dataset.id,{error}=await db.from("contact_messages").update({admin_reply:document.querySelector('.msgreply[data-id="'+id+'"]').value,status:document.querySelector('.msgstatus[data-id="'+id+'"]').value}).eq("id",id);if(error)alert(error.message);else await loadAdminExtras()}if(t.classList.contains("reqsave")){const id=t.dataset.id,{error}=await db.from("content_requests").update({admin_note:document.querySelector('.reqnote[data-id="'+id+'"]').value,status:document.querySelector('.reqstatus[data-id="'+id+'"]').value}).eq("id",id);if(error)alert(error.message);else await loadAdminExtras()}if(t.classList.contains("ordersave")){const id=t.dataset.id,{error}=await db.from("service_orders").update({admin_note:document.querySelector('.ordernote[data-id="'+id+'"]').value,status:document.querySelector('.orderstatus[data-id="'+id+'"]').value}).eq("id",id);if(error)alert(error.message);else await loadAdminExtras()}});
+document.addEventListener("click",async e=>{const t=e.target;if(t.classList.contains("catdel")&&confirm("دسته حذف شود؟")){const {error}=await db.from("content_categories").delete().eq("id",t.dataset.id);if(error)alert(error.message);await loadAdminExtras()}if(t.classList.contains("noticedel")&&confirm("اعلان حذف شود؟")){await db.from("notifications").delete().eq("id",t.dataset.id);await loadAdminExtras()}if(t.classList.contains("msgsave")){const id=t.dataset.id,{error}=await db.from("contact_messages").update({admin_reply:document.querySelector('.msgreply[data-id="'+id+'"]').value,status:document.querySelector('.msgstatus[data-id="'+id+'"]').value}).eq("id",id);if(error)alert(error.message);else await loadAdminExtras()}});
 
 async function refresh(){
 const [v,l,p,c]=await Promise.all([db.from("videos").select("*").order("created_at",{ascending:false}),db.from("likes").select("id",{count:"exact",head:true}),db.from("page_visits").select("id",{count:"exact",head:true}),db.from("comments").select("*").order("created_at",{ascending:false})]);
