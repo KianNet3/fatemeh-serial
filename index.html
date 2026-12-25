@@ -18,4 +18,31 @@
 </main><footer class="footer"><div class="wrap">© Fatemeh Serial — ساخته‌شده با عشق و خلاقیت <a class="adminlink" href="admin.html">ورود مدیریت</a></div></footer><div class="toast" id="toast"></div>
 <script>
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(b.textContent!=='همه ویدیوها'){const t=document.getElementById('toast');t.textContent='ویدیوهای این دسته پس از انتشار نمایش داده می‌شوند.';t.style.display='block';setTimeout(()=>t.style.display='none',2300)}}));
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+const SB_URL="https://gdymlvstiybupkkykcdy.supabase.co";
+const SB_KEY="sb_publishable_zVr5a6a01jvm0B_N9tO-bw_jq6a4ksy";
+const db=window.supabase.createClient(SB_URL,SB_KEY);
+const visitor=(()=>{let x=localStorage.getItem("fs_visitor");if(!x){x=crypto.randomUUID();localStorage.setItem("fs_visitor",x)}return x})();
+const host=document.querySelector("#videos .empty");
+const chips=[...document.querySelectorAll(".categories .chip")];
+let videos=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function card(v){
+const cover=v.cover_url||"";
+return '<article class="service" style="padding:12px;overflow:hidden"><video controls preload="metadata" playsinline style="width:100%;aspect-ratio:16/9;background:#090711;border-radius:12px" poster="'+esc(cover)+'" src="'+esc(v.video_url)+'"></video><div style="padding:8px 3px"><small style="color:#f2a6d6">'+esc(v.category)+'</small><h3>'+esc(v.title)+'</h3><p>'+esc(v.caption)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="chip like" data-id="'+v.id+'">♥ پسندیدن</button><button class="chip comments" data-id="'+v.id+'">💬 دیدگاه</button><a class="chip" href="'+esc(v.video_url)+'" download>⬇ دانلود</a><span class="muted">👁 '+Number(v.views||0)+'</span></div><div class="commentbox" id="cm-'+v.id+'" style="display:none;margin-top:12px"></div></div></article>';
+}
+function show(list){host.style.display="none";let old=document.getElementById("video-grid");if(!old){old=document.createElement("div");old.id="video-grid";old.className="services";host.after(old)}old.innerHTML=list.length?list.map(card).join(""):'<div class="empty" style="grid-column:1/-1">هنوز ویدیویی در این دسته منتشر نشده.</div>'}
+async function load(){const {data,error}=await db.from("videos").select("*").eq("status","published").order("created_at",{ascending:false});if(error){console.error(error);return}videos=data||[];show(videos)}
+chips.forEach(b=>b.addEventListener("click",()=>{chips.forEach(x=>x.classList.remove("active"));b.classList.add("active");const cat=b.textContent.trim();show(cat==="همه ویدیوها"?videos:videos.filter(v=>v.category===cat))}));
+document.addEventListener("click",async e=>{
+const like=e.target.closest(".like");if(like){like.disabled=true;const id=like.dataset.id;const {error}=await db.from("likes").insert({video_id:id,visitor_id:visitor});if(error&&error.code!=="23505")alert("ثبت پسندیدن انجام نشد.");else like.textContent="♥ پسندیدید";return}
+const cm=e.target.closest(".comments);if(cm){const id=cm.dataset.id,box=document.getElementById("cm-"+id);box.style.display=box.style.display==="none"?"block":"none";if(box.dataset.loaded)return;box.dataset.loaded="1";const {data}=await db.from("comments").select("author_name,body,admin_reply,created_at").eq("video_id",id).order("created_at",{ascending:false});box.innerHTML='<div style="display:grid;gap:8px"><input class="comment-name" placeholder="نام شما" style="padding:10px;border-radius:9px"><textarea class="comment-body" placeholder="دیدگاه شما..." style="padding:10px;border-radius:9px"></textarea><button class="chip send-comment" data-id="'+id+'">ارسال دیدگاه</button><div class="comment-list">'+(data||[]).map(x=>'<p style="font-size:12px;color:#ddd"><b>'+esc(x.author_name)+'</b>: '+esc(x.body)+(x.admin_reply?'<br><span style="color:#f2a6d6">پاسخ: '+esc(x.admin_reply)+'</span>':'')+'</p>').join("")+'</div></div>';return}
+const send=e.target.closest(".send-comment");if(send){const box=document.getElementById("cm-"+send.dataset.id),name=box.querySelector(".comment-name").value.trim()||"مهمان",body=box.querySelector(".comment-body").value.trim();if(!body)return alert("دیدگاه را بنویسید.");const {error}=await db.from("comments").insert({video_id:send.dataset.id,author_name:name,body});if(error)alert("ارسال دیدگاه ناموفق بود.");else{box.querySelector(".comment-body").value="";alert("دیدگاه شما ثبت شد.");}}
+});
+await db.from("page_visits").insert({visitor_id:visitor});
+await load();
+})();
 </script></body></html>
