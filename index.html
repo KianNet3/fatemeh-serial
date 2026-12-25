@@ -56,14 +56,17 @@ document.addEventListener("play",e=>{if(e.target.tagName==="AUDIO"){const id=e.t
 document.addEventListener("play",e=>{if(e.target.tagName==="VIDEO"&&!e.target.dataset.counted){e.target.dataset.counted="1";const id=e.target.closest("article")?.querySelector(".like")?.dataset.id;if(id)db.rpc("record_video_view",{p_video_id:id,p_visitor_id:visitor}).then(()=>load())}},true);
 
 async function loadPublicExtras(){
- const results=await Promise.all([db.from("notifications").select("*").eq("status","published").order("created_at",{ascending:false}).limit(8),db.from("site_settings").select("*").eq("is_public",true)]);
- const notes=results[0].data||[],settings=results[1].data||[];
+ const results=await Promise.all([db.from("notifications").select("*").eq("status","published").order("created_at",{ascending:false}).limit(8),db.from("site_settings").select("*").eq("is_public",true),db.from("content_categories").select("name,content_type").eq("is_active",true).order("sort_order")]);
+ const notes=results[0].data||[],settings=results[1].data||[],categories=results[2].data||[];
  const ng=document.getElementById("noticeList");
  ng.innerHTML=notes.length?notes.map(n=>'<article class="service"><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p>'+(n.target_url?'<a class="chip" href="'+esc(n.target_url)+'">مشاهده</a>':'')+'</article>').join(""):'<div class="empty" style="grid-column:1/-1">اعلان تازه‌ای وجود ندارد.</div>';
  const sm=Object.fromEntries(settings.map(x=>[x.key,x.value?.text||""]));
  if(sm.hero_title)document.querySelector(".hero h1").textContent=sm.hero_title;
  if(sm.hero_description)document.querySelector(".hero p").textContent=sm.hero_description;
  if(sm.about_text)document.querySelector("#about p").textContent=sm.about_text;
+ const catHost=document.querySelector(".categories");
+ if(catHost&&categories.length){catHost.innerHTML='<button class="chip active" data-cat="all">همه ویدیوها</button>'+categories.filter(x=>x.content_type!=="song").map(x=>'<button class="chip" data-cat="'+esc(x.name)+'">'+esc(x.name)+'</button>').join("");catHost.querySelectorAll(".chip").forEach(btn=>btn.addEventListener("click",()=>{catHost.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));btn.classList.add("active");const cat=btn.dataset.cat;show(cat==="all"?videos:videos.filter(v=>v.category===cat))}));}
+
 }
 document.getElementById("globalSearch")?.addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll("#video-grid article,#song-grid article").forEach(x=>x.style.display=x.textContent.toLocaleLowerCase().includes(q)?"":"none")});
 document.getElementById("themeToggle")?.addEventListener("click",()=>{document.body.classList.toggle("light-mode");document.body.style.background=document.body.classList.contains("light-mode")?"#f5effb":"var(--bg)";document.body.style.color=document.body.classList.contains("light-mode")?"#241a32":"var(--text)"});
