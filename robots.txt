@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kiannet3.github.io/fatemeh-serial/sitemap.xml
