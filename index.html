@@ -85,6 +85,6 @@ await db.from("page_visits").insert({visitor_id:visitor});
 await load();
 await loadSongs();
 await loadPublicExtras();
-const sharedVideo=new URLSearchParams(location.search).get("video");if(sharedVideo){const target=document.querySelector('#video-grid .like[data-id="'+CSS.escape(sharedVideo)+'"]');target?.closest("article")?.scrollIntoView({behavior:"smooth",block:"center"});}
+const sharedVideo=new URLSearchParams(location.search).get("video");if(sharedVideo){const target=document.querySelector('#video-grid .like[data-id="'+CSS.escape(sharedVideo)+'"]');target?.closest("article")?.scrollIntoView({behavior:"smooth",block:"center"});}const sharedSong=new URLSearchParams(location.search).get("song");if(sharedSong){const target=Array.from(document.querySelectorAll("#song-grid article")).find(x=>x.querySelector(".songlike")?.dataset.id===sharedSong);target?.scrollIntoView({behavior:"smooth",block:"center"});}
 })();
 </script></body></html>
