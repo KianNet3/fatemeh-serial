@@ -56,10 +56,24 @@ function card(v){
  return '<button type="button" class="video-folder" data-open-video="'+v.id+'" style="text-align:right;width:100%;border:1px solid #ffffff1c;border-radius:18px;padding:18px;background:linear-gradient(145deg,#29203e,#191529);color:#fff;cursor:pointer;font-family:inherit"><div style="font-size:46px">📁</div><strong style="display:block;font-size:14px;margin:8px 0">'+esc(v.title)+'</strong><small style="color:#aaa2bd">'+esc(v.category||"ویدیو")+'</small><div style="display:flex;gap:12px;margin-top:12px;color:#e7b4da;font-size:12px"><span>♥ '+likes.length+'</span><span>💬 '+count+'</span></div></button>';
 }
 function show(list){host.style.display="none";let old=document.getElementById("video-grid");if(!old){old=document.createElement("div");old.id="video-grid";old.className="services";host.after(old)}old.innerHTML=list.length?list.map(card).join(""):'<div class="empty" style="grid-column:1/-1">هنوز ویدیویی در این دسته منتشر نشده.</div>'}
-function renderLatestPlayed(v){
+async function makeVideoThumbnail(url){
+ return new Promise(resolve=>{
+  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="auto";video.crossOrigin="anonymous";
+  let finished=false;const done=value=>{if(finished)return;finished=true;video.removeAttribute("src");video.load();resolve(value)};
+  const timer=setTimeout(()=>done(null),10000);
+  video.onloadeddata=()=>{try{video.currentTime=Math.min(.15,Math.max(0,(video.duration||1)/10))}catch(_){clearTimeout(timer);done(null)}};
+  video.onseeked=()=>{try{const canvas=document.createElement("canvas");canvas.width=640;canvas.height=360;const ctx=canvas.getContext("2d");const scale=Math.max(640/video.videoWidth,360/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(640-w)/2,(360-h)/2,w,h);clearTimeout(timer);done(canvas.toDataURL("image/jpeg",.82))}catch(_){clearTimeout(timer);done(null)}};
+  video.onerror=()=>{clearTimeout(timer);done(null)};video.src=url;video.load();
+ });
+}
+async function renderLatestPlayed(v){
  const box=document.getElementById("latest-played");if(!box)return;
- if(!v){box.innerHTML='<div class="orb"></div><div class="latest-play-empty">🎬 هنوز ویدیویی پخش نشده</div><small>CREATE · LEARN · INSPIRE</small>';return}
- box.innerHTML='<button type="button" class="latest-play" data-id="'+v.id+'" aria-label="پخش آخرین ویدیوی مشاهده‌شده">'+(v.cover_url?'<img src="'+esc(v.cover_url)+'" alt="'+esc(v.title)+'">':'<div class="orb"></div>')+'<span class="latest-play-title">▶ آخرین ویدیوی پخش‌شده · '+esc(v.title)+'</span></button>';
+ if(!v){box.innerHTML='<div class="latest-play-empty">هنوز ویدیویی پخش نشده</div>';return}
+ const id=v.id;box.innerHTML='<div class="latest-play-empty">در حال آماده‌سازی تصویر ویدیو…</div>';
+ const thumbnail=v.cover_url||await makeVideoThumbnail(v.video_url);
+ if(!document.getElementById("latest-played")||!videos.some(x=>x.id===id))return;
+ const current=videos.find(x=>x.id===id);if(!current)return;
+ box.innerHTML='<button type="button" class="latest-play" data-id="'+current.id+'" aria-label="پخش آخرین ویدیوی مشاهده‌شده">'+(thumbnail?'<img src="'+thumbnail+'" alt="'+esc(current.title)+'">':'<video muted playsinline preload="metadata" src="'+esc(current.video_url)+'"></video>')+'<span class="latest-play-title">▶ آخرین ویدیوی پخش‌شده · '+esc(current.title)+'</span></button>';
 }
 
 function openVideo(id){
